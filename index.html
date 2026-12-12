@@ -1,0 +1,814 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>IPA Signer</title>
+<meta name="claude:search" content="IPA Signer is a phone-style app for re-signing iOS apps in the browser. A floating glass tab bar switches between Apps, Sign and Settings. Sign an .ipa with your own .p12 certificate and provisioning profile, keep signed apps on your device, and pick a color theme. Similar to Sideloadly, AltStore or ESign.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a phone-style app. Large title, grouped glass cards, floating Liquid Glass tab bar over a tinted wallpaper. */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+  --skin-a:#3b82f6;--skin-b:#22d3ee;--skin-c:#8b5cf6;--skin-accent:#0a62e0;--skin-accent-dark:#5aa2ff;
+  --bg:#eef1f7;--ink:#0d1220;--ink2:#465065;--ink3:#7a8396;--card:rgba(255,255,255,.7);--card-solid:#ffffff;--line:rgba(13,18,32,.09);--field:rgba(13,18,32,.055);--accent:var(--skin-accent);--on-accent:#ffffff;--ok:#0f7a56;--warn:#a84d08;--bad:#bf2a26;--glass-bg:rgba(255,255,255,.38);--glass-hi:rgba(255,255,255,.95);--glass-lo:rgba(255,255,255,.3);--glass-edge:rgba(255,255,255,.6);--lens:rgba(255,255,255,.62);--shadow:rgba(22,32,64,.2);--blob:38%
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-appearance="light"]){--bg:#080b12;--ink:#f2f4fa;--ink2:#aab2c5;--ink3:#7d869a;--card:rgba(26,31,44,.68);--card-solid:#1b2130;--line:rgba(255,255,255,.1);--field:rgba(255,255,255,.08);--accent:var(--skin-accent-dark);--on-accent:#08101f;--ok:#4fd1a1;--warn:#f0a35e;--bad:#ff7d76;--glass-bg:rgba(34,40,56,.4);--glass-hi:rgba(255,255,255,.3);--glass-lo:rgba(255,255,255,.05);--glass-edge:rgba(255,255,255,.15);--lens:rgba(255,255,255,.17);--shadow:rgba(0,0,0,.6);--blob:46%;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#080b12;--ink:#f2f4fa;--ink2:#aab2c5;--ink3:#7d869a;--card:rgba(26,31,44,.68);--card-solid:#1b2130;--line:rgba(255,255,255,.1);--field:rgba(255,255,255,.08);--accent:var(--skin-accent-dark);--on-accent:#08101f;--ok:#4fd1a1;--warn:#f0a35e;--bad:#ff7d76;--glass-bg:rgba(34,40,56,.4);--glass-hi:rgba(255,255,255,.3);--glass-lo:rgba(255,255,255,.05);--glass-edge:rgba(255,255,255,.15);--lens:rgba(255,255,255,.17);--shadow:rgba(0,0,0,.6);--blob:46%;color-scheme:dark}
+:root[data-appearance="dark"]{--bg:#080b12;--ink:#f2f4fa;--ink2:#aab2c5;--ink3:#7d869a;--card:rgba(26,31,44,.68);--card-solid:#1b2130;--line:rgba(255,255,255,.1);--field:rgba(255,255,255,.08);--accent:var(--skin-accent-dark);--on-accent:#08101f;--ok:#4fd1a1;--warn:#f0a35e;--bad:#ff7d76;--glass-bg:rgba(34,40,56,.4);--glass-hi:rgba(255,255,255,.3);--glass-lo:rgba(255,255,255,.05);--glass-edge:rgba(255,255,255,.15);--lens:rgba(255,255,255,.17);--shadow:rgba(0,0,0,.6);--blob:46%;color-scheme:dark}
+:root[data-appearance="light"]{--bg:#eef1f7;--ink:#0d1220;--ink2:#465065;--ink3:#7a8396;--card:rgba(255,255,255,.7);--card-solid:#ffffff;--line:rgba(13,18,32,.09);--field:rgba(13,18,32,.055);--accent:var(--skin-accent);--on-accent:#ffffff;--ok:#0f7a56;--warn:#a84d08;--bad:#bf2a26;--glass-bg:rgba(255,255,255,.38);--glass-hi:rgba(255,255,255,.95);--glass-lo:rgba(255,255,255,.3);--glass-edge:rgba(255,255,255,.6);--lens:rgba(255,255,255,.62);--shadow:rgba(22,32,64,.2);--blob:38%;color-scheme:light}
+
+[data-skin="ocean"]{--skin-a:#3b82f6;--skin-b:#22d3ee;--skin-c:#8b5cf6;--skin-accent:#0a62e0;--skin-accent-dark:#5aa2ff}
+[data-skin="sunset"]{--skin-a:#fb923c;--skin-b:#f43f5e;--skin-c:#fbbf24;--skin-accent:#c4460a;--skin-accent-dark:#ff9a5c}
+[data-skin="mint"]{--skin-a:#34d399;--skin-b:#22c1c3;--skin-c:#a3e635;--skin-accent:#0a7a5f;--skin-accent-dark:#46d6a8}
+[data-skin="violet"]{--skin-a:#a78bfa;--skin-b:#ec4899;--skin-c:#60a5fa;--skin-accent:#6a3de0;--skin-accent-dark:#b39bff}
+[data-skin="graphite"]{--skin-a:#94a3b8;--skin-b:#64748b;--skin-c:#cbd5e1;--skin-accent:#38404f;--skin-accent-dark:#c9d2e3}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{
+  font:15px/1.4 var(--font);background:var(--bg);color:var(--ink);
+  padding-block:6px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+}
+.wall{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(70% 45% at 8% 0%,color-mix(in srgb,var(--skin-a) var(--blob),transparent),transparent 72%),
+    radial-gradient(55% 40% at 100% 22%,color-mix(in srgb,var(--skin-b) var(--blob),transparent),transparent 72%),
+    radial-gradient(70% 50% at 25% 100%,color-mix(in srgb,var(--skin-c) var(--blob),transparent),transparent 72%);
+}
+.app{max-width:620px;margin:0 auto;padding-bottom:140px}
+h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:20px 0 4px;text-wrap:balance}
+h2.sec{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:26px 6px 8px}
+.sub{color:var(--ink2);margin:0 0 18px;font-size:15px}
+.foot{color:var(--ink2);font-size:13px;margin:12px 8px 0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;min-width:0;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 10px 28px -16px var(--shadow);
+}
+.pad{padding:16px}
+.row{display:flex;align-items:center;gap:14px;padding:14px 16px;min-width:0}
+.row+.row{border-top:1px solid var(--line)}
+.ico{
+  width:54px;height:54px;border-radius:14px;flex:none;display:grid;place-items:center;
+  font-weight:700;font-size:22px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -10px 16px rgba(0,0,0,.12),0 4px 10px -3px rgba(0,0,0,.35);
+}
+.meta{min-width:0;flex:1}
+.meta b{display:block;font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta span{display:block;color:var(--ink2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta .l2{display:flex;gap:8px;align-items:center;margin-top:3px;overflow:visible;white-space:normal;flex-wrap:wrap}
+.acts{display:grid;justify-items:center;gap:4px;flex:none}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.pill.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.pill.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.pill.acc{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+
+.btn{border:0;border-radius:999px;padding:8px 18px;font-weight:600;cursor:pointer;background:var(--field);color:var(--ink);transition:transform .15s,filter .15s}
+.btn:active{transform:scale(.96)}
+.btn.get{background:var(--accent);color:var(--on-accent)}
+.btn.big{width:100%;padding:15px;font-size:17px;border-radius:18px;background:var(--accent);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -10px var(--accent)}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.link{background:none;border:0;padding:2px;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
+.link.bad{color:var(--bad)}
+.link.acc{color:var(--accent)}
+
+.fl{display:grid;gap:6px;font-size:13px;font-weight:500;color:var(--ink2);min-width:0}
+input[type=text],input[type=password]{
+  width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);
+  border:1px solid transparent;border-radius:12px;padding:12px 14px;
+}
+input::placeholder{color:var(--ink3)}
+input[type=text]:focus,input[type=password]:focus{outline:2px solid var(--accent);outline-offset:0;background:var(--card-solid)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.filebtn{display:flex;align-items:center;gap:10px;background:var(--field);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--ink);font-size:15px;min-width:0}
+.filebtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.filebtn span.empty{color:var(--ink3)}
+.filebtn:focus-within{outline:2px solid var(--accent)}
+.filebtn svg{flex:none;color:var(--accent)}
+.fields{display:grid;gap:14px;padding:4px 16px 16px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink2);cursor:pointer}
+.check input{margin-top:2px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+
+details.card>summary{list-style:none;cursor:pointer;padding:15px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+details.card[open]>summary::after{transform:rotate(225deg)}
+
+.drop{display:grid;justify-items:center;gap:6px;text-align:center;padding:30px 16px;cursor:pointer;
+  border:1.5px dashed color-mix(in srgb,var(--accent) 55%,transparent);border-radius:22px;
+  background:color-mix(in srgb,var(--accent) 8%,var(--card));
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:background .2s,border-color .2s}
+.drop.over,.drop.has{background:color-mix(in srgb,var(--accent) 16%,var(--card));border-style:solid}
+.drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.drop .big{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 16px -8px var(--accent)}
+.drop b{font-size:17px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drop small{color:var(--ink2);font-size:13px}
+
+.stack{display:grid;gap:14px}
+.prog{display:grid;gap:12px;padding:16px}
+.prog .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.prog b{font-weight:600}
+.prog small{display:block;color:var(--ink2);font-size:13px}
+.bar{height:5px;border-radius:9px;background:var(--field);overflow:hidden;position:relative}
+.bar::after{content:"";position:absolute;inset:0 auto 0 0;width:36%;background:var(--accent);border-radius:9px;animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.err{color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,transparent);border-radius:14px;padding:12px 14px;font-size:14px;margin:0}
+.note{color:var(--ink2);font-size:13px;margin:0}
+
+.empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:34px 22px}
+.empty h3{margin:6px 0 0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.empty p{margin:0;color:var(--ink2);max-width:34ch}
+.stackico{position:relative;width:96px;height:80px}
+.stackico i{position:absolute;width:54px;height:54px;border-radius:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 14px -6px rgba(0,0,0,.35)}
+.stackico i:nth-child(1){left:0;top:20px;background:linear-gradient(150deg,var(--skin-a),var(--skin-b))}
+.stackico i:nth-child(2){left:20px;top:8px;background:linear-gradient(150deg,var(--skin-c),var(--skin-a))}
+.stackico i:nth-child(3){left:42px;top:0;background:linear-gradient(150deg,var(--skin-b),var(--skin-c));display:grid;place-items:center;color:#fff}
+.steps{display:grid;gap:10px;margin:18px 4px 0;padding:0;list-style:none;color:var(--ink2);font-size:14px}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.steps b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--field);color:var(--ink)}
+
+.seg{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:13px;background:var(--field)}
+.seg button{border:0;background:transparent;padding:9px 6px;border-radius:10px;font-weight:600;color:var(--ink2);cursor:pointer}
+.seg button[aria-checked=true]{background:var(--card-solid);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px;padding:16px}
+.skin{border:0;background:none;padding:0;cursor:pointer;display:grid;gap:7px;justify-items:center;font-weight:600;font-size:13px;color:var(--ink2)}
+.skin .sw{width:100%;aspect-ratio:1.25;border-radius:16px;position:relative;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,var(--skin-a),var(--skin-b) 58%,var(--skin-c));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 14px -8px var(--shadow)}
+.skin .sw svg{opacity:0;transform:scale(.6);transition:.2s}
+.skin[aria-checked=true]{color:var(--ink)}
+.skin[aria-checked=true] .sw{outline:2.5px solid var(--accent);outline-offset:3px}
+.skin[aria-checked=true] .sw svg{opacity:1;transform:none}
+
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink3);flex:none;display:grid;place-items:center}
+.radio.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.row.fresh{animation:pop 1.6s ease-out}
+@keyframes pop{from{background:color-mix(in srgb,var(--accent) 24%,transparent)}to{background:transparent}}
+
+/* Liquid Glass tab bar */
+.dock{
+  position:fixed;left:50%;transform:translateX(-50%);z-index:20;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  width:min(380px,calc(100% - 32px));height:68px;padding:6px;border-radius:999px;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--glass-hi) 22%,transparent),transparent 55%),var(--glass-bg);
+  -webkit-backdrop-filter:blur(26px) saturate(190%) brightness(1.04);backdrop-filter:blur(26px) saturate(190%) brightness(1.04);
+  border:1px solid var(--glass-edge);
+  box-shadow:inset 0 1.5px 0 var(--glass-hi),inset 0 -1.5px 1px var(--glass-lo),inset 0 0 18px -6px var(--glass-hi),0 14px 34px -8px var(--shadow),0 2px 6px -2px var(--shadow);
+}
+.dock .lens{
+  position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/3);border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--glass-hi) 55%,transparent),transparent 70%),var(--lens);
+  -webkit-backdrop-filter:blur(8px) saturate(1.6);backdrop-filter:blur(8px) saturate(1.6);
+  box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -2px 6px -2px var(--glass-lo),0 4px 12px -4px var(--shadow);
+  transition:transform .45s cubic-bezier(.3,1.35,.45,1);
+}
+.dock[data-i="1"] .lens{transform:translateX(100%)}
+.dock[data-i="2"] .lens{transform:translateX(200%)}
+.dock button{
+  position:relative;z-index:1;border:0;background:none;border-radius:999px;cursor:pointer;
+  display:grid;justify-items:center;align-content:center;gap:2px;color:var(--ink2);
+  font-size:11px;font-weight:600;letter-spacing:.01em;transition:color .25s,transform .2s;
+}
+.dock button:active{transform:scale(.94)}
+.dock button[aria-current=page]{color:var(--accent)}
+.dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);z-index:30;bottom:calc(92px + env(safe-area-inset-bottom,0px));
+  width:min(380px,calc(100% - 32px));padding:12px 16px;border-radius:18px;font-size:14px;font-weight:500;
+  background:var(--glass-bg);border:1px solid var(--glass-edge);color:var(--ink);
+  -webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 12px 30px -10px var(--shadow);
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  .bar::after{width:100%;opacity:.5}
+}
+</style>
+
+<div class="wall" aria-hidden="true"></div>
+
+<main class="app">
+  <section id="v-apps">
+    <h1>Apps</h1>
+    <p class="sub" id="appsSub">Apps you sign show up here.</p>
+    <div id="appsList"></div>
+    <p class="foot" id="installNote" hidden>Install saves the signed app as a .zip file, because an IPA is a zip. Rename it to .ipa, then open it with your installer.</p>
+    <p class="foot" id="noSaveNote" hidden></p>
+  </section>
+
+  <section id="v-sign" hidden>
+    <h1>Sign</h1>
+    <p class="sub">Pick an app. It is signed on this device and never uploaded.</p>
+    <div class="stack">
+      <label class="drop" id="drop">
+        <input class="vh" type="file" id="ipaIn">
+        <span class="big"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4"/></svg></span>
+        <b id="dropTitle">Choose an IPA</b>
+        <small id="dropSub">Tap to browse, or drop a file here</small>
+      </label>
+
+      <div class="card" id="signCert"></div>
+
+      <details class="card" id="opts">
+        <summary>Optional changes</summary>
+        <div class="fields">
+          <label class="fl">Bundle ID<input type="text" id="optBid" placeholder="com.example.app" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="fl">App name<input type="text" id="optName" placeholder="Name under the icon" autocomplete="off"></label>
+          <label class="fl">Version<input type="text" id="optVer" placeholder="1.0" autocomplete="off" autocapitalize="off"></label>
+        </div>
+      </details>
+
+      <p class="err" id="signErr" role="alert" hidden></p>
+      <div class="card prog" id="signProg" hidden>
+        <div class="top"><div><b id="stage">Starting</b><small id="stageSub">Large apps can take a minute or two.</small></div><button class="btn" id="cancel" type="button">Cancel</button></div>
+        <div class="bar" aria-hidden="true"></div>
+      </div>
+      <button class="btn big" id="signBtn" type="button" disabled>Sign app</button>
+      <p class="note" id="signHint"></p>
+    </div>
+  </section>
+
+  <section id="v-prefs" hidden>
+    <h1>Settings</h1>
+    <p class="sub">Certificates and themes. Everything stays on this device.</p>
+
+    <h2 class="sec">Certificates</h2>
+    <div class="card" id="certList"></div>
+    <details class="card" id="addCert" style="margin-top:12px">
+      <summary>Add a certificate</summary>
+      <div class="fields">
+        <label class="fl">Name<input type="text" id="cName" placeholder="Personal developer" autocomplete="off"></label>
+        <div class="fl">Certificate (.p12)
+          <label class="filebtn"><input class="vh" type="file" id="cP12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg><span class="empty" id="cP12n">Choose file</span></label>
+        </div>
+        <label class="fl">Certificate password<input type="password" id="cPass" autocomplete="off" placeholder="Leave empty if none"></label>
+        <div class="fl">Provisioning profile (.mobileprovision)
+          <label class="filebtn"><input class="vh" type="file" id="cProv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg><span class="empty" id="cProvn">Choose file</span></label>
+        </div>
+        <label class="check"><input type="checkbox" id="cSave"><span>Remember the password on this device. It is stored unencrypted in this browser. Leave it off to type the password when you sign.</span></label>
+        <p class="err" id="cErr" role="alert" hidden></p>
+        <button class="btn big" id="cAdd" type="button">Save certificate</button>
+      </div>
+    </details>
+
+    <h2 class="sec">Appearance</h2>
+    <div class="card pad"><div class="seg" id="appearance" role="radiogroup" aria-label="Appearance">
+      <button type="button" role="radio" data-mode="system">System</button>
+      <button type="button" role="radio" data-mode="light">Light</button>
+      <button type="button" role="radio" data-mode="dark">Dark</button>
+    </div></div>
+
+    <h2 class="sec">Themes</h2>
+    <div class="card"><div class="skins" id="skins" role="radiogroup" aria-label="Theme"></div></div>
+
+    <h2 class="sec">Data</h2>
+    <div class="card pad stack">
+      <p class="note" id="storeNote">Signed apps and certificates are kept in this browser. Clearing site data removes them.</p>
+      <button class="btn" id="wipe" type="button" style="color:var(--bad)">Delete all apps and certificates</button>
+    </div>
+  </section>
+</main>
+
+<nav class="dock" data-i="0" aria-label="Main">
+  <span class="lens" aria-hidden="true"></span>
+  <button type="button" data-tab="apps" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Apps</button>
+  <button type="button" data-tab="sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg>Sign</button>
+  <button type="button" data-tab="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function fmtSize(n){return n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(n>=1.05e8?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function fmtDate(t){return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function fmtDateY(t){return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+function daysLeft(t){return Math.floor((t-Date.now())/86400000)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function safeName(s){return String(s||'app').replace(/[^\w.\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'app'}
+function hueOf(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+
+/* ---------- preferences (per-viewer conveniences) ---------- */
+var pref={get:function(k,d){try{var v=localStorage.getItem('ipas.'+k);return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem('ipas.'+k,v)}catch(e){}}};
+var SKINS=[['ocean','Ocean'],['sunset','Sunset'],['mint','Mint'],['violet','Violet'],['graphite','Graphite']];
+function applyLook(){
+  var r=document.documentElement;
+  r.dataset.skin=pref.get('skin','ocean');
+  var m=pref.get('mode','system');
+  if(m==='system')delete r.dataset.appearance;else r.dataset.appearance=m;
+}
+applyLook();
+
+/* ---------- storage: IndexedDB with an in-memory fallback ---------- */
+var mem={apps:{},certs:{},meta:{}};
+var dbp=null,usingMem=false;
+function openDB(){
+  if(dbp)return dbp;
+  dbp=new Promise(function(res,rej){
+    try{
+      var r=indexedDB.open('ipa-signer-v1',1);
+      r.onupgradeneeded=function(){var d=r.result;d.createObjectStore('apps',{keyPath:'id'});d.createObjectStore('certs',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'key'})};
+      r.onsuccess=function(){res(r.result)};
+      r.onerror=function(){rej(r.error)};
+    }catch(e){rej(e)}
+  }).catch(function(){usingMem=true;return null});
+  return dbp;
+}
+function req(r){return new Promise(function(res,rej){r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function keyOf(store){return store==='meta'?'key':'id'}
+async function dbAll(store){var d=await openDB();if(!d)return Object.keys(mem[store]).map(function(k){return mem[store][k]});try{return await req(d.transaction(store).objectStore(store).getAll())}catch(e){return []}}
+async function dbPut(store,obj){
+  var d=await openDB();
+  if(d){try{await req(d.transaction(store,'readwrite').objectStore(store).put(obj));return true}catch(e){usingMem=true}}
+  mem[store][obj[keyOf(store)]]=obj;return false;
+}
+async function dbDel(store,id){var d=await openDB();delete mem[store][id];if(d){try{await req(d.transaction(store,'readwrite').objectStore(store).delete(id))}catch(e){}}}
+async function dbClear(store){var d=await openDB();mem[store]={};if(d){try{await req(d.transaction(store,'readwrite').objectStore(store).clear())}catch(e){}}}
+
+/* ---------- plist reading (XML and binary) ---------- */
+function parsePlist(buf){
+  var head=String.fromCharCode.apply(null,buf.subarray(0,8));
+  if(head==='bplist00')return parseBplist(buf);
+  var text=new TextDecoder('utf-8').decode(buf);
+  var a=text.indexOf('<?xml'),b=text.lastIndexOf('</plist>');
+  if(a<0||b<0)throw new Error('no plist');
+  var doc=new DOMParser().parseFromString(text.slice(a,b+8),'application/xml');
+  var root=doc.documentElement&&doc.documentElement.firstElementChild;
+  if(!root||doc.getElementsByTagName('parsererror').length)throw new Error('bad plist');
+  function node(el){
+    switch(el.tagName){
+      case 'dict':var o={};var k=null;for(var c=el.firstElementChild;c;c=c.nextElementSibling){if(c.tagName==='key')k=c.textContent;else if(k!==null){o[k]=node(c);k=null}}return o;
+      case 'array':return Array.prototype.map.call(el.children,node);
+      case 'string':return el.textContent;
+      case 'integer':return parseInt(el.textContent,10);
+      case 'real':return parseFloat(el.textContent);
+      case 'true':return true;
+      case 'false':return false;
+      case 'date':return new Date(el.textContent);
+      default:return el.textContent;
+    }
+  }
+  return node(root);
+}
+function parseBplist(b){
+  var dv=new DataView(b.buffer,b.byteOffset,b.byteLength),n=b.length;
+  var offSize=b[n-26],refSize=b[n-25];
+  var top=Number(dv.getBigUint64(n-16)),tbl=Number(dv.getBigUint64(n-8));
+  var dec=new TextDecoder();
+  function rd(p,s){var v=0;for(var i=0;i<s;i++)v=v*256+b[p+i];return v}
+  function off(i){return rd(tbl+i*offSize,offSize)}
+  function obj(i){
+    var p=off(i),t=b[p],hi=t>>4,lo=t&15;
+    function len(){if(lo<15)return [lo,p+1];var sz=1<<(b[p+1]&15);return [rd(p+2,sz),p+2+sz]}
+    var l,s,k;
+    switch(hi){
+      case 0:return lo===8?false:lo===9?true:null;
+      case 1:return rd(p+1,1<<lo);
+      case 2:return (1<<lo)===4?dv.getFloat32(p+1):dv.getFloat64(p+1);
+      case 3:return new Date((dv.getFloat64(p+1)+978307200)*1000);
+      case 4:l=len();return b.subarray(l[1],l[1]+l[0]);
+      case 5:l=len();return dec.decode(b.subarray(l[1],l[1]+l[0]));
+      case 6:{l=len();var o='';for(k=0;k<l[0];k++)o+=String.fromCharCode((b[l[1]+2*k]<<8)|b[l[1]+2*k+1]);return o}
+      case 10:{l=len();var a=[];for(k=0;k<l[0];k++)a.push(obj(rd(l[1]+k*refSize,refSize)));return a}
+      case 13:{l=len();var d={};for(k=0;k<l[0];k++){var key=obj(rd(l[1]+k*refSize,refSize));d[key]=obj(rd(l[1]+(l[0]+k)*refSize,refSize))}return d}
+    }
+    return null;
+  }
+  return obj(top);
+}
+function profileInfo(bytes){
+  var p=parsePlist(bytes);
+  if(!p||typeof p!=='object'||!p.Name)throw new Error('not a profile');
+  return {name:p.Name,team:p.TeamName||'',expires:p.ExpirationDate?+new Date(p.ExpirationDate):null,uuid:p.UUID||'',devices:(p.ProvisionedDevices||[]).length,appId:(p.Entitlements&&p.Entitlements['application-identifier'])||''};
+}
+
+/* ---------- signing engine: zsign (WebAssembly) in a background worker ---------- */
+function workerMain(){
+  var post=function(m,t){self.postMessage(m,t||[])};
+  var tick=function(){return new Promise(function(r){setTimeout(r,0)})};
+  function isMacho(b){if(b.length<4)return false;var m=((b[0]<<24)|(b[1]<<16)|(b[2]<<8)|b[3])>>>0;return m===0xfeedface||m===0xfeedfacf||m===0xcafebabe||m===0xcefaedfe||m===0xcffaedfe||m===0xbebafeca}
+  self.onmessage=async function(e){
+    var d=e.data;
+    try{
+      post({type:'stage',text:'Reading the IPA'});
+      var zip=await JSZip.loadAsync(d.ipa);
+      var infoPath=null;
+      zip.forEach(function(p){if(!infoPath&&/^Payload\/[^\/]+\.app\/Info\.plist$/.test(p))infoPath=p});
+      if(!infoPath)throw new Error('NOT_IPA');
+      var info=await zip.file(infoPath).async('uint8array');
+      post({type:'stage',text:'Unpacking'});
+      var client=await __zsmod.exports.ZsignWasmClient.create();
+      var FS=client.mod.FS;
+      var root='/work/input',assets='/work/assets';
+      FS.mkdirTree(root);FS.mkdirTree(assets);
+      var perms={};
+      var names=Object.keys(zip.files);
+      for(var i=0;i<names.length;i++){
+        var name=names[i],entry=zip.files[name];
+        var clean=name.replace(/\\/g,'/').replace(/^\/+/,'');
+        if(!clean||clean.indexOf('__MACOSX/')===0||/\.DS_Store$/.test(clean))continue;
+        if(clean.split('/').indexOf('..')>=0)continue;
+        if(entry.dir){FS.mkdirTree(root+'/'+clean);continue}
+        var data=await entry.async('uint8array');
+        var dir=clean.slice(0,clean.lastIndexOf('/'));
+        if(dir)FS.mkdirTree(root+'/'+dir);
+        FS.writeFile(root+'/'+clean,data,{canOwn:true});
+        perms[clean]=entry.unixPermissions;
+      }
+      zip=null;
+      FS.writeFile(assets+'/key.p12',new Uint8Array(d.p12));
+      FS.writeFile(assets+'/prov.mobileprovision',new Uint8Array(d.prov));
+      post({type:'stage',text:'Signing'});
+      await tick();
+      client.signBundle(root,{
+        pkeyFile:assets+'/key.p12',provFile:assets+'/prov.mobileprovision',password:d.password||'',
+        bundleId:d.bundleId||'',bundleVersion:d.bundleVersion||'',displayName:d.displayName||'',
+        adhoc:false,forceSign:true
+      });
+      post({type:'stage',text:'Packing the signed IPA'});
+      await tick();
+      var out=new JSZip();
+      var walk=function(dirPath){
+        var list=FS.readdir(dirPath);
+        for(var j=0;j<list.length;j++){
+          var n=list[j];if(n==='.'||n==='..')continue;
+          var p=dirPath+'/'+n,st=FS.stat(p),rel=p.slice(root.length+1);
+          if(FS.isDir(st.mode)){walk(p);continue}
+          var bytes=FS.readFile(p);
+          var mode=perms[rel];
+          if(!mode)mode=(isMacho(bytes)||/\.dylib$/.test(rel))?33261:33188;
+          out.file(rel,bytes,{unixPermissions:mode,binary:true});
+        }
+      };
+      walk(root);
+      var signed=await out.generateAsync({type:'uint8array',platform:'UNIX',compression:'DEFLATE',compressionOptions:{level:6}});
+      post({type:'done',signed:signed.buffer,info:info},[signed.buffer]);
+    }catch(err){
+      post({type:'error',message:String(err&&err.message?err.message:err)});
+    }
+  };
+}
+var engineURL=null;
+async function loadEngine(){
+  if(engineURL)return engineURL;
+  async function get(u){var r=await fetch(u);if(!r.ok)throw new Error('ENGINE_FETCH');return r.text()}
+  var parts=await Promise.all([get('jszip.min.js'),get('zsign-wasm.min.js')]);
+  var src=parts[0]+'\n;var __zsmod={exports:{}};(function(module,exports,require,__filename,__dirname){'+parts[1]+'\n}).call(self,__zsmod,__zsmod.exports,undefined,"/zsign-wasm.min.js","/");\n('+workerMain.toString()+')();';
+  engineURL=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+  return engineURL;
+}
+
+/* ---------- state ---------- */
+var state={tab:'apps',apps:[],certs:[],active:null,ipa:null,busy:false,fresh:null,confirmDel:null,confirmWipe:false,worker:null};
+var dlp=null;
+function getDl(){
+  if(!dlp)dlp=(async function(){try{var c=window.claude;return (c&&c.use)?(await c.use('downloads')):null}catch(e){return null}})();
+  return dlp;
+}
+function activeCert(){
+  for(var i=0;i<state.certs.length;i++)if(state.certs[i].id===state.active)return state.certs[i];
+  return state.certs[0]||null;
+}
+
+var toastT=null;
+function toast(msg,ms){
+  var t=$('#toast');t.textContent=msg;t.hidden=false;
+  clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},ms||3200);
+}
+
+/* ---------- navigation ---------- */
+var TABS=['apps','sign','prefs'];
+function show(t){
+  if(TABS.indexOf(t)<0)t='apps';
+  state.tab=t;
+  TABS.forEach(function(n){$('#v-'+n).hidden=n!==t});
+  $('.dock').dataset.i=TABS.indexOf(t);
+  $$('.dock button').forEach(function(b){b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});
+  window.scrollTo(0,0);
+}
+function go(t){show(t)}
+$$('.dock button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.tab)})});
+
+/* ---------- Apps ---------- */
+function appRow(a){
+  var h=hueOf(a.name||'?');
+  var chip='';
+  if(a.expires){
+    var d=daysLeft(a.expires);
+    chip=d<0?'<span class="pill bad">Expired</span>':d<=7?'<span class="pill warn">'+(d===0?'Expires today':'Expires in '+d+(d===1?' day':' days'))+'</span>':'<span class="pill ok">Valid for '+d+' days</span>';
+  }
+  var del=state.confirmDel===a.id;
+  return '<div class="row'+(a.id===state.fresh?' fresh':'')+'" data-id="'+esc(a.id)+'">'
+   +'<div class="ico" style="background:linear-gradient(150deg,hsl('+h+' 80% 62%),hsl('+((h+45)%360)+' 74% 46%))" aria-hidden="true">'+esc((a.name||'?').trim().charAt(0).toUpperCase())+'</div>'
+   +'<div class="meta"><b>'+esc(a.name)+'</b>'+(a.bundleId?'<span>'+esc(a.bundleId)+'</span>':'')
+   +'<span class="l2">'+(a.version?'v'+esc(a.version)+' · ':'')+fmtSize(a.size)+' · Signed '+fmtDate(a.signedAt)+' '+chip+'</span></div>'
+   +'<div class="acts">'+(a.installId?'<a class="btn get" href="'+esc(otaLink(a))+'" aria-label="Install '+esc(a.name)+'">Install</a>':'<button class="btn get" type="button" data-act="upload">Upload</button>')
+   +'<button class="link" type="button" data-act="install">Save file</button>'
+   +'<button class="link'+(del?' bad':'')+'" type="button" data-act="del">'+(del?'Confirm delete':'Delete')+'</button></div></div>';
+}
+function renderApps(){
+  var list=$('#appsList'),apps=state.apps;
+  $('#appsSub').textContent=apps.length?apps.length+' signed '+(apps.length===1?'app':'apps')+', kept on this device.':'Apps you sign show up here.';
+  $('#installNote').hidden=!apps.length;
+  if(!apps.length){
+    list.innerHTML='<div class="card empty"><div class="stackico" aria-hidden="true"><i></i><i></i><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></div>'
+     +'<h3>No signed apps yet</h3><p>Sign an IPA and it appears here with an Install button.</p>'
+     +'<button class="btn get" type="button" id="goSign" style="margin-top:6px;padding:11px 24px">Sign an app</button></div>'
+     +'<ol class="steps"><li><b>1</b><span>Add your .p12 certificate and provisioning profile in Settings.</span></li><li><b>2</b><span>Choose an IPA on the Sign tab.</span></li><li><b>3</b><span>Tap Install on the signed app.</span></li></ol>';
+    $('#goSign').onclick=function(){go('sign')};
+    return;
+  }
+  list.innerHTML='<div class="card">'+apps.map(appRow).join('')+'</div>';
+}
+$('#appsList').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var id=b.closest('.row').dataset.id;
+  if(b.dataset.act==='install')installApp(id);
+  else if(b.dataset.act==='upload')uploadApp(id);
+  else if(b.dataset.act==='del'){
+    if(state.confirmDel===id){
+      state.apps=state.apps.filter(function(a){return a.id!==id});state.confirmDel=null;
+      dbDel('apps',id);renderApps();toast('Deleted');
+    }else{state.confirmDel=id;renderApps();setTimeout(function(){if(state.confirmDel===id){state.confirmDel=null;renderApps()}},3500)}
+  }
+});
+async function installApp(id){
+  var a=state.apps.filter(function(x){return x.id===id})[0];if(!a)return;
+  var dl=await getDl();
+  var name=safeName(a.fileBase||a.name)+'-signed';
+  if(!dl){
+    try{
+      var u=URL.createObjectURL(a.blob),l=document.createElement('a');
+      l.href=u;l.download=name+'.ipa';document.body.appendChild(l);l.click();l.remove();
+      setTimeout(function(){URL.revokeObjectURL(u)},60000);
+      toast('Saved '+name+'.ipa',5000);
+    }catch(e){toast('Could not save the file. Try again.',5000)}
+    return;
+  }
+  try{
+    var r=await dl.save({filename:name+'.zip',data:a.blob});
+    if(r&&r.status==='saved')toast('Saved '+name+'.zip. Rename it to '+name+'.ipa, then open it in your installer.',8000);
+  }catch(e){
+    var c=e&&e.code;
+    if(c==='declined')return;
+    toast(c==='host_unavailable'?'This app view cannot save files. Open the page in a browser or on a computer.':'Could not save the file. Try again.',5000);
+  }
+}
+
+
+/* ---------- One-tap install (uploads to the server this page is served from) ---------- */
+function otaLink(a){return 'itms-services://?action=download-manifest&url='+encodeURIComponent(a.installBase+'/f/'+a.installId+'/manifest.plist')}
+async function getServer(){
+  try{var r0=await fetch('/api/ping');if(r0.ok){var j0=await r0.json();if(j0&&j0.ok)return ''}}catch(e){}
+  var sv='';try{sv=localStorage.getItem('ota_server')||''}catch(e){}
+  if(!sv){
+    sv=(prompt('One time: paste your Cloudflare Worker address (like https://ipa-signer.yourname.workers.dev)')||'').trim().replace(/\/+$/,'');
+    if(!/^https:\/\/.+/.test(sv))return null;
+    try{localStorage.setItem('ota_server',sv)}catch(e){}
+  }
+  return sv;
+}
+async function uploadApp(id){
+  var a=state.apps.filter(function(x){return x.id===id})[0];if(!a)return;
+  var SV=await getServer();
+  if(SV===null){toast('Cancelled. You need your Worker address to upload.',6000);return}
+  var key='';try{key=localStorage.getItem('ota_key')||''}catch(e){}
+  var q='title='+encodeURIComponent(a.name)+'&bid='+encodeURIComponent(a.bundleId||'')+'&ver='+encodeURIComponent(a.version||'1.0');
+  async function call(path,method,body){
+    for(;;){
+      var r=await fetch(SV+path,{method:method,headers:{'x-key':key},body:body});
+      if(r.status===401){
+        var k=prompt('Upload password (the UPLOAD_KEY you set on your server):');
+        if(k==null)throw new Error('cancelled');
+        key=k;try{localStorage.setItem('ota_key',k)}catch(e){}
+        continue;
+      }
+      if(!r.ok){var bt='';try{bt=(await r.text()).slice(0,140)}catch(e){}throw new Error(r.status+': '+(bt||r.statusText))}
+      return r.json();
+    }
+  }
+  try{
+    toast('Starting upload...',60000);
+    var st=await call('/api/mp/start?'+q,'POST');
+    var CH=16*1024*1024,n=Math.ceil(a.blob.size/CH),parts=[];
+    for(var i=0;i<n;i++){
+      toast('Uploading '+a.name+': '+Math.round(i/n*100)+'% (keep this page open)',60000);
+      var chunk=a.blob.slice(i*CH,(i+1)*CH),part=null,err=null;
+      for(var t=0;t<3&&!part;t++){
+        try{part=await call('/api/mp/part?id='+st.id+'&uploadId='+encodeURIComponent(st.uploadId)+'&n='+(i+1),'PUT',chunk)}catch(e){err=e;if(e.message==='cancelled')throw e}
+      }
+      if(!part)throw err;
+      parts.push(part);
+    }
+    await call('/api/mp/finish?id='+st.id+'&uploadId='+encodeURIComponent(st.uploadId)+'&'+q,'POST',JSON.stringify(parts));
+    a.installId=st.id;a.installBase=SV||location.origin;
+    try{await dbPut('apps',a)}catch(e){}
+    renderApps();toast('Ready. Tap Install on '+a.name+'.',6000);
+  }catch(e){
+    if(e.message==='cancelled'){toast('Cancelled');return}
+    if(SV&&e instanceof TypeError){try{localStorage.removeItem('ota_server')}catch(x){}}
+    toast('Upload failed ('+(e&&e.message||'network error')+')'+(SV&&e instanceof TypeError?'. Check the Worker address and tap Upload again.':''),12000);
+  }
+}
+
+/* ---------- Sign ---------- */
+function certChip(c){
+  if(!c.info||!c.info.expires)return '';
+  var d=daysLeft(c.info.expires);
+  return d<0?'<span class="pill bad">Profile expired</span>':d<=7?'<span class="pill warn">Expires in '+d+(d===1?' day':' days')+'</span>':'<span class="pill ok">Valid for '+d+' days</span>';
+}
+function renderSignCert(){
+  var box=$('#signCert'),c=activeCert();
+  if(!c){
+    box.innerHTML='<div class="row"><div class="meta"><b>No certificate yet</b><span style="white-space:normal">Add your .p12 and provisioning profile first.</span></div><div class="acts"><button class="btn get" type="button" id="toPrefs">Add</button></div></div>';
+    $('#toPrefs').onclick=function(){go('prefs');$('#addCert').open=true};
+  }else{
+    box.innerHTML='<div class="row"><div class="meta"><span>Signing with</span><b>'+esc(c.name)+'</b><span class="l2">'+esc(c.info&&c.info.team?c.info.team:'Certificate')+' '+certChip(c)+'</span></div><div class="acts"><button class="btn" type="button" id="toPrefs">Change</button></div></div>'
+     +(c.password==null?'<div class="fields" style="padding-top:0"><label class="fl">Certificate password<input type="password" id="signPass" autocomplete="off" placeholder="Leave empty if none"></label></div>':'');
+    $('#toPrefs').onclick=function(){go('prefs')};
+  }
+  updateSignBtn();
+}
+function updateSignBtn(){
+  var c=activeCert(),btn=$('#signBtn');
+  btn.disabled=state.busy||!state.ipa||!c;
+  $('#signHint').textContent=!state.ipa?'Choose an IPA to continue.':!c?'Add a certificate in Settings to continue.':'';
+}
+async function setIpa(f){
+  var err=$('#signErr');err.hidden=true;
+  if(!f)return;
+  var head=new Uint8Array(await f.slice(0,4).arrayBuffer());
+  if(!(head[0]===0x50&&head[1]===0x4b)){state.ipa=null;showIpa();err.textContent='That file is not an IPA. An IPA is a zip file that contains Payload/YourApp.app.';err.hidden=false;return}
+  state.ipa=f;showIpa();updateSignBtn();
+}
+function showIpa(){
+  var f=state.ipa,d=$('#drop');
+  d.classList.toggle('has',!!f);
+  $('#dropTitle').textContent=f?f.name:'Choose an IPA';
+  $('#dropSub').textContent=f?fmtSize(f.size)+' · tap to change':'Tap to browse, or drop a file here';
+}
+$('#ipaIn').addEventListener('change',function(e){setIpa(e.target.files[0]);e.target.value=''});
+var drop=$('#drop');
+['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over')})});
+drop.addEventListener('drop',function(e){var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)setIpa(f)});
+
+function friendly(msg){
+  if(/NOT_IPA/.test(msg))return 'That file does not look like an IPA. It should contain Payload/YourApp.app.';
+  if(/ENGINE_FETCH/.test(msg))return 'The signing engine could not be loaded. Reload the page and try again.';
+  if(/non ad-hoc|initialize signing assets/.test(msg))return 'The certificate or profile could not be read. Check the certificate password and that the profile belongs to this certificate.';
+  if(/invalid Mach-O/.test(msg))return 'The app binary could not be read. App Store IPAs are encrypted and must be decrypted before signing.';
+  if(/signing failed/.test(msg))return 'Signing failed. Make sure the certificate is one of the certificates listed in the provisioning profile.';
+  if(/memory|alloc|abort|OOM/i.test(msg))return 'This device ran out of memory. Try a smaller IPA or use a computer.';
+  return 'Signing did not finish ('+msg.slice(0,120)+').';
+}
+function setBusy(b,stage){
+  state.busy=b;
+  $('#signProg').hidden=!b;
+  if(stage)$('#stage').textContent=stage;
+  updateSignBtn();
+}
+async function doSign(){
+  var c=activeCert();if(!state.ipa||!c||state.busy)return;
+  var err=$('#signErr');err.hidden=true;
+  var pw=c.password!=null?c.password:($('#signPass')?$('#signPass').value:'');
+  var ov={bid:$('#optBid').value.trim(),name:$('#optName').value.trim(),ver:$('#optVer').value.trim()};
+  if(ov.bid&&!/^[A-Za-z0-9.\-]{1,155}$/.test(ov.bid)){err.textContent='Bundle ID can only contain letters, numbers, dots and hyphens.';err.hidden=false;return}
+  setBusy(true,'Loading the signer');
+  var ipaFile=state.ipa;
+  try{
+    var bufs=await Promise.all([ipaFile.arrayBuffer(),c.p12.arrayBuffer(),c.prov.arrayBuffer()]);
+    var url=await loadEngine();
+    var w=new Worker(url);state.worker=w;
+    var msg=await new Promise(function(res,rej){
+      w.onmessage=function(e){var m=e.data;if(m.type==='stage')$('#stage').textContent=m.text;else if(m.type==='done')res(m);else if(m.type==='error')rej(new Error(m.message))};
+      w.onerror=function(e){rej(new Error(e.message||'worker error'))};
+      w.postMessage({ipa:bufs[0],p12:bufs[1],prov:bufs[2],password:pw,bundleId:ov.bid,displayName:ov.name,bundleVersion:ov.ver},[bufs[0]]);
+    });
+    w.terminate();state.worker=null;
+    var info={};try{info=parsePlist(new Uint8Array(msg.info))||{}}catch(e){}
+    var signed=new Blob([msg.signed],{type:'application/zip'});
+    var base=ipaFile.name.replace(/\.ipa$/i,'');
+    var rec={id:uid(),name:ov.name||info.CFBundleDisplayName||info.CFBundleName||base,bundleId:ov.bid||info.CFBundleIdentifier||'',
+      version:ov.ver||info.CFBundleShortVersionString||info.CFBundleVersion||'',size:signed.size,signedAt:Date.now(),
+      expires:c.info&&c.info.expires||null,certName:c.name,fileBase:base,blob:signed};
+    var persisted=await dbPut('apps',rec);
+    state.apps.unshift(rec);state.fresh=rec.id;
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+    state.ipa=null;showIpa();
+    setBusy(false);renderApps();go('apps');
+    toast(persisted?'Signed '+rec.name:'Signed '+rec.name+'. Storage is unavailable here, so it is kept only until you close the page.',persisted?3200:6000);
+  }catch(e){
+    if(state.worker){state.worker.terminate();state.worker=null}
+    setBusy(false);
+    err.textContent=friendly(String(e&&e.message||e));err.hidden=false;
+  }
+}
+$('#signBtn').addEventListener('click',doSign);
+$('#cancel').addEventListener('click',function(){
+  if(state.worker){state.worker.terminate();state.worker=null}
+  setBusy(false);toast('Signing canceled');
+});
+
+/* ---------- Settings: certificates ---------- */
+function renderCerts(){
+  var box=$('#certList'),cs=state.certs,act=activeCert();
+  if(!cs.length){box.innerHTML='<div class="row"><div class="meta"><b>No certificates</b><span style="white-space:normal">Add a .p12 and its provisioning profile below.</span></div></div>';return}
+  box.innerHTML=cs.map(function(c){
+    var on=act&&act.id===c.id;
+    return '<div class="row" data-id="'+esc(c.id)+'"><button class="radio'+(on?' on':'')+'" type="button" data-act="use" aria-label="Use '+esc(c.name)+'" style="background:'+(on?'':'none')+'">'+(on?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</button>'
+     +'<div class="meta"><b>'+esc(c.name)+'</b><span>'+esc(c.info&&c.info.team?c.info.team:'')+(c.info&&c.info.expires?(c.info.team?' · ':'')+'profile ends '+fmtDateY(c.info.expires):'')+'</span>'
+     +'<span class="l2">'+certChip(c)+(c.password!=null?'<span class="pill acc">Password saved</span>':'')+'</span></div>'
+     +'<div class="acts"><button class="link bad" type="button" data-act="del">'+(state.confirmDel===c.id?'Confirm delete':'Delete')+'</button></div></div>';
+  }).join('');
+}
+$('#certList').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var id=b.closest('.row').dataset.id;
+  if(b.dataset.act==='use'){state.active=id;dbPut('meta',{key:'active',value:id});renderCerts();renderSignCert()}
+  else if(state.confirmDel===id){
+    state.certs=state.certs.filter(function(c){return c.id!==id});state.confirmDel=null;dbDel('certs',id);
+    if(state.active===id)state.active=state.certs[0]?state.certs[0].id:null;
+    renderCerts();renderSignCert();toast('Certificate deleted');
+  }else{state.confirmDel=id;renderCerts();setTimeout(function(){if(state.confirmDel===id){state.confirmDel=null;renderCerts()}},3500)}
+});
+function bindFile(inputId,labelId){
+  $(inputId).addEventListener('change',function(e){
+    var f=e.target.files[0],s=$(labelId);
+    s.textContent=f?f.name:'Choose file';s.classList.toggle('empty',!f);
+  });
+}
+bindFile('#cP12','#cP12n');bindFile('#cProv','#cProvn');
+$('#cAdd').addEventListener('click',async function(){
+  var err=$('#cErr');err.hidden=true;
+  var p12=$('#cP12').files[0],prov=$('#cProv').files[0];
+  function fail(m){err.textContent=m;err.hidden=false}
+  if(!p12)return fail('Choose your .p12 certificate.');
+  if(!prov)return fail('Choose your .mobileprovision profile.');
+  var provBuf=await prov.arrayBuffer(),p12Buf=await p12.arrayBuffer();
+  if(!p12Buf.byteLength)return fail('The certificate file is empty.');
+  var info;
+  try{info=profileInfo(new Uint8Array(provBuf))}catch(e){return fail('That does not look like a provisioning profile. Choose the .mobileprovision file from Apple.')}
+  var name=$('#cName').value.trim()||info.name||p12.name.replace(/\.p12$/i,'');
+  var rec={id:uid(),name:name,p12:new Blob([p12Buf]),prov:new Blob([provBuf]),password:$('#cSave').checked?$('#cPass').value:null,info:info,addedAt:Date.now()};
+  await dbPut('certs',rec);
+  state.certs.push(rec);state.active=rec.id;dbPut('meta',{key:'active',value:rec.id});
+  ['#cName','#cPass'].forEach(function(s){$(s).value=''});
+  ['#cP12','#cProv'].forEach(function(s){$(s).value=''});
+  $('#cP12n').textContent='Choose file';$('#cP12n').classList.add('empty');$('#cProvn').textContent='Choose file';$('#cProvn').classList.add('empty');
+  $('#addCert').open=false;
+  renderCerts();renderSignCert();
+  toast(info.expires&&info.expires<Date.now()?'Saved, but this profile has already expired.':'Certificate saved');
+});
+
+/* ---------- Settings: appearance and themes ---------- */
+function renderLook(){
+  var m=pref.get('mode','system');
+  $$('#appearance button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.mode===m?'true':'false')});
+  var cur=pref.get('skin','ocean');
+  $('#skins').innerHTML=SKINS.map(function(s){
+    return '<button class="skin" type="button" role="radio" data-skin-pick="'+s[0]+'" aria-checked="'+(s[0]===cur)+'"><span class="sw" data-skin="'+s[0]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'+s[1]+'</button>';
+  }).join('');
+}
+$('#appearance').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pref.set('mode',b.dataset.mode);applyLook();renderLook()});
+$('#skins').addEventListener('click',function(e){var b=e.target.closest('[data-skin-pick]');if(!b)return;pref.set('skin',b.dataset.skinPick);applyLook();renderLook()});
+
+$('#wipe').addEventListener('click',async function(){
+  var b=this;
+  if(!state.confirmWipe){state.confirmWipe=true;b.textContent='Tap again to delete everything';setTimeout(function(){state.confirmWipe=false;b.textContent='Delete all apps and certificates'},3500);return}
+  state.confirmWipe=false;b.textContent='Delete all apps and certificates';
+  await Promise.all([dbClear('apps'),dbClear('certs'),dbClear('meta')]);
+  state.apps=[];state.certs=[];state.active=null;
+  renderApps();renderCerts();renderSignCert();toast('Everything was deleted');
+});
+
+/* ---------- boot ---------- */
+renderLook();renderApps();renderCerts();renderSignCert();
+show('apps');
+(async function(){
+  var all=await Promise.all([dbAll('apps'),dbAll('certs'),dbAll('meta')]);
+  state.apps=all[0].sort(function(a,b){return b.signedAt-a.signedAt});
+  state.certs=all[1].sort(function(a,b){return a.addedAt-b.addedAt});
+  var m=all[2].filter(function(x){return x.key==='active'})[0];
+  state.active=m?m.value:null;
+  if(usingMem)$('#storeNote').textContent='Storage is blocked in this view, so apps and certificates last only until you close the page.';
+  renderApps();renderCerts();renderSignCert();
+  var dl=await getDl();$('#noSaveNote').hidden=!!dl;
+})();
+})();
+</script>
+
+</body></html>
