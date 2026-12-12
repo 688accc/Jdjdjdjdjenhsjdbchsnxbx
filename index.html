@@ -571,20 +571,61 @@ async function installApp(id){
 
 /* ---------- One-tap install (uploads to the server this page is served from) ---------- */
 function otaLink(a){return 'itms-services://?action=download-manifest&url='+encodeURIComponent(a.installBase+'/f/'+a.installId+'/manifest.plist')}
+
+/* ---------- Free install via GitHub Pages + GitHub Releases ---------- */
+function ghInfo(){
+  var h=location.hostname;
+  if(!/\.github\.io$/.test(h))return null;
+  var user=h.split('.')[0],seg=location.pathname.split('/')[1]||'';
+  var repo=(seg&&!/\.html?$/.test(seg))?seg:h;
+  var base=location.origin+((seg&&!/\.html?$/.test(seg))?'/'+seg+'/':'/');
+  return {user:user,repo:repo,base:base};
+}
+function ghGuide(a){
+  var g=ghInfo();
+  if(!g){toast('For free one-tap install, open this page from your GitHub Pages address (yourname.github.io).',9000);return}
+  var safe=(a.fileBase||a.name||'app').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'app';
+  var ipaName=safe+'-signed.ipa',manName='manifest-'+safe+'.plist';
+  var ipaUrl='https://github.com/'+g.user+'/'+g.repo+'/releases/download/apps/'+ipaName;
+  var manUrl=g.base+manName;
+  var link='itms-services://?action=download-manifest&url='+encodeURIComponent(manUrl);
+  var manifest='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>items</key><array><dict>'
+   +'<key>assets</key><array><dict><key>kind</key><string>software-package</string><key>url</key><string>'+xmlEsc(ipaUrl)+'</string></dict></array>'
+   +'<key>metadata</key><dict><key>bundle-identifier</key><string>'+xmlEsc(a.bundleId||'com.example.app')+'</string><key>bundle-version</key><string>'+xmlEsc(a.version||'1.0')+'</string><key>kind</key><string>software</string><key>title</key><string>'+xmlEsc(a.name)+'</string></dict>'
+   +'</dict></array></dict></plist>';
+  var dlg=document.createElement('dialog');
+  dlg.style.cssText='border:0;border-radius:18px;padding:18px;max-width:92vw;width:440px;font:14px var(--font);max-height:88vh;overflow:auto';
+  var b='display:block;width:100%;margin:6px 0;box-sizing:border-box;text-align:center;text-decoration:none';
+  dlg.innerHTML='<b style="font-size:16px">Free one-tap install</b>'
+   +'<p style="margin:8px 0"><b>Step 1.</b> Save the app file.</p><button class="btn get" type="button" id="gh1" style="'+b+'">Save '+esc(ipaName)+'</button>'
+   +'<p style="margin:8px 0"><b>Step 2.</b> On GitHub open your repo <b>'+esc(g.user+'/'+g.repo)+'</b> &rarr; Releases &rarr; Create a new release. Set the tag to <b>apps</b>, attach <b>'+esc(ipaName)+'</b>, and tap Publish. (Use the desktop site on your phone if the button is missing.)</p>'
+   +'<p style="margin:8px 0"><b>Step 3.</b> Save the manifest, then upload it to the top level of the same repo (Add file &rarr; Upload files &rarr; Commit). Wait about a minute.</p><button class="btn get" type="button" id="gh2" style="'+b+'">Save '+esc(manName)+'</button>'
+   +'<p style="margin:8px 0"><b>Step 4.</b> Tap Install in Safari on your iPhone.</p><a class="btn get" id="gh3" href="'+esc(link)+'" style="'+b+'">Install '+esc(a.name)+'</a>'
+   +'<p style="margin:8px 0;color:#888;font-size:12px">Then trust the certificate in Settings &gt; General &gt; VPN &amp; Device Management. Files in a public repo can be downloaded by anyone with the link.</p>'
+   +'<button class="link" type="button" id="ghx" style="'+b+'">Close</button>';
+  document.body.appendChild(dlg);dlg.showModal();
+  dlg.querySelector('#ghx').onclick=function(){dlg.close();dlg.remove()};
+  dlg.querySelector('#gh1').onclick=function(){saveBlobAny(ipaName,a.blob)};
+  dlg.querySelector('#gh2').onclick=function(){saveBlobAny(manName,new Blob([manifest],{type:'text/xml'}))};
+}
+function xmlEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+async function saveBlobAny(name,blob){
+  var dl=await getDl();
+  if(dl){try{var r=await dl.save({filename:name,data:blob});return r&&r.status==='saved'}catch(e){return false}}
+  var u=URL.createObjectURL(blob),l=document.createElement('a');
+  l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();
+  setTimeout(function(){URL.revokeObjectURL(u)},60000);return true;
+}
+
 async function getServer(){
   try{var r0=await fetch('/api/ping');if(r0.ok){var j0=await r0.json();if(j0&&j0.ok)return ''}}catch(e){}
   var sv='';try{sv=localStorage.getItem('ota_server')||''}catch(e){}
-  if(!sv){
-    sv=(prompt('One time: paste your Cloudflare Worker address (like https://ipa-signer.yourname.workers.dev)')||'').trim().replace(/\/+$/,'');
-    if(!/^https:\/\/.+/.test(sv))return null;
-    try{localStorage.setItem('ota_server',sv)}catch(e){}
-  }
-  return sv;
+  return sv||null;
 }
 async function uploadApp(id){
   var a=state.apps.filter(function(x){return x.id===id})[0];if(!a)return;
   var SV=await getServer();
-  if(SV===null){toast('Cancelled. You need your Worker address to upload.',6000);return}
+  if(SV===null){ghGuide(a);return}
   var key='';try{key=localStorage.getItem('ota_key')||''}catch(e){}
   var q='title='+encodeURIComponent(a.name)+'&bid='+encodeURIComponent(a.bundleId||'')+'&ver='+encodeURIComponent(a.version||'1.0');
   async function call(path,method,body){
